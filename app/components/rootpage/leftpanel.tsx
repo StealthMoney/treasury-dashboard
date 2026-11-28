@@ -14,6 +14,7 @@ import { signIn } from "next-auth/react"
 import { FeedbackModal } from "../reusables/feedback_modal"
 import LeftPanel from "../reusables/left_panel"
 import { InputField } from "../reusables/general_inputs"
+import { executeRecaptcha, RECAPTCHA_ACTIONS } from "../../functions/recaptcha"
 
 const PASSWORD_CRITERIA = [
 	{
@@ -333,10 +334,12 @@ export default function AuthPage() {
 	}) => {
 		try {
 			setLoading(true)
+			const recaptchaToken = await executeRecaptcha(RECAPTCHA_ACTIONS.registration)
 
 			const payload = {
 				...data,
 				login: data.email,
+				recaptchaToken,
 			}
 
 			const res = await fetch("/api/register", {
@@ -366,6 +369,12 @@ export default function AuthPage() {
 					"Your account has been created successfully. We've sent an activation email to your inbox. Please check your email to activate your account.",
 			})
 		} catch (err) {
+			setModal({
+				open: true,
+				type: "error",
+				title: "Registration Failed",
+				description: "Something went wrong. Please try again.",
+			})
 			console.error(err)
 		} finally {
 			setLoading(false)
@@ -375,9 +384,11 @@ export default function AuthPage() {
 	const handleLogin = async (data: { email: string; password: string }) => {
 		try {
 			setLoading(true)
+			const recaptchaToken = await executeRecaptcha(RECAPTCHA_ACTIONS.login)
 			const res = await signIn("credentials", {
 				username: data.email,
 				password: data.password,
+				recaptcha_token: recaptchaToken,
 				redirect: false,
 				callbackUrl,
 			})
@@ -415,13 +426,16 @@ export default function AuthPage() {
 	const handleForgotPassword = async (email: string) => {
 		try {
 			setLoading(true)
+			const recaptchaToken = await executeRecaptcha(
+				RECAPTCHA_ACTIONS.passwordReset
+			)
 
 			const res = await fetch("/api/forgot_password", {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
 				},
-				body: JSON.stringify({ email }),
+				body: JSON.stringify({ email, recaptchaToken }),
 			})
 
 			const result = await res.json()

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import endpoints from "@/app/config/endpoints"
+import { backendSecurityHeaders } from "@/app/server/backend_proxy_headers"
 
 export async function POST(request: NextRequest) {
 	try {
@@ -16,7 +17,10 @@ export async function POST(request: NextRequest) {
 		const response = await fetch(url, {
 			method: "POST",
 			body: JSON.stringify({ otp_challenge_id, code }),
-			headers: { "Content-Type": "application/json" },
+			headers: {
+				"Content-Type": "application/json",
+				...backendSecurityHeaders(request.headers, url, "POST"),
+			},
 		})
 
 		const data = await response.json()

@@ -8,6 +8,7 @@ import { Spinner } from "../components/reusables/spinner"
 import { FeedbackModal } from "../components/reusables/feedback_modal"
 import LeftPanel from "../components/reusables/left_panel"
 import { signIn } from "next-auth/react"
+import { executeRecaptcha, RECAPTCHA_ACTIONS } from "../functions/recaptcha"
 
 const CODE_LENGTH = 6
 const RESEND_SECONDS = 60
@@ -213,13 +214,17 @@ export default function VerifyOtpPage() {
 
 		try {
 			setResending(true)
+			const recaptchaToken = await executeRecaptcha(RECAPTCHA_ACTIONS.otpResend)
 
 			const res = await fetch("/api/resend_otp", {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
 				},
-				body: JSON.stringify({ otp_challenge_id: otpChallengeId }),
+				body: JSON.stringify({
+					otp_challenge_id: otpChallengeId,
+					recaptchaToken,
+				}),
 			})
 
 			const result = await res.json()
