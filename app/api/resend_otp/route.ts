@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import endpoints from "@/app/config/endpoints"
+import { backendSecurityHeaders } from "@/app/server/backend_proxy_headers"
 
 export async function POST(request: NextRequest) {
 	try {
-		const { otp_challenge_id } = await request.json()
+		const { otp_challenge_id, recaptchaToken } = await request.json()
 
 		if (!otp_challenge_id) {
 			return NextResponse.json(
@@ -16,7 +17,10 @@ export async function POST(request: NextRequest) {
 		const response = await fetch(url, {
 			method: "POST",
 			body: JSON.stringify({ otp_challenge_id }),
-			headers: { "Content-Type": "application/json" },
+			headers: {
+				"Content-Type": "application/json",
+				...backendSecurityHeaders(request.headers, url, "POST", recaptchaToken),
+			},
 		})
 
 		const data = await response.json()

@@ -1,6 +1,5 @@
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
-
 import endpoints from "@/app/config/endpoints"
+import { backendSecurityHeaders } from "@/app/server/backend_proxy_headers"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
@@ -17,10 +16,12 @@ export async function POST(request: Request) {
 	}
 
 	try {
+		const { recaptchaToken, ...registration } = userData
 		const res = await fetch(url, {
-			body: JSON.stringify(userData),
+			body: JSON.stringify(registration),
 			headers: {
 				"Content-Type": "application/json",
+				...backendSecurityHeaders(request.headers, url, "POST", recaptchaToken),
 			},
 			method: "POST",
 		})

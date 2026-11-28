@@ -34,3 +34,12 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Security environment variables
+
+Configure these variables in Vercel for production deployments:
+
+- `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`: public reCAPTCHA v3 site key for `app.stealthtreasury.com`.
+- `STEALTH_PROXY_SIGNING_SECRET`: server-only shared secret used to sign the browser IP forwarded to the Railway backend. Use the same value for the backend and generate at least 32 random characters.
+
+Never expose `STEALTH_PROXY_SIGNING_SECRET` with a `NEXT_PUBLIC_` prefix.
