@@ -1,4 +1,5 @@
 import endpoints from "@/app/config/endpoints"
+import { backendSecurityHeaders } from "@/app/server/backend_proxy_headers"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
@@ -15,10 +16,12 @@ export async function POST(request: Request) {
 	}
 
 	try {
+		const { recaptchaToken, ...resetRequest } = payload
 		const res = await fetch(url, {
-			body: JSON.stringify(payload),
+			body: JSON.stringify(resetRequest),
 			headers: {
 				"Content-Type": "application/json",
+				...backendSecurityHeaders(request.headers, url, "POST", recaptchaToken),
 			},
 			method: "POST",
 		})

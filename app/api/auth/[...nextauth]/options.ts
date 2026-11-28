@@ -1,10 +1,10 @@
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
-
 import CredentialsProvider from "next-auth/providers/credentials"
 import { NextAuthOptions, Session } from "next-auth"
 import { JWT } from "next-auth/jwt"
 import { jwtDecode } from "jwt-decode"
 import { DecodedJwt } from "@/app/types/jwt"
+import endpoints from "@/app/config/endpoints"
+import { backendSecurityHeaders } from "@/app/server/backend_proxy_headers"
 
 // ─── Augment NextAuth types ────────────────────────────────────────────────────
 declare module "next-auth" {
@@ -43,23 +43,22 @@ export const authOptions: NextAuthOptions = {
 				password: { label: "Password", type: "password", placeholder: "********" },
 				otp_code: { label: "otp_code", type: "text" },
 				otp_challenge_id: { label: "otp_challenge_id", type: "text" },
+				recaptcha_token: { label: "recaptcha_token", type: "text" },
 			},
 			async authorize(credentials, req) {
-				let baseUrl = process.env.NEXTAUTH_URL
-				if (!baseUrl) {
-					const protocol = process.env.NODE_ENV === "development" ? "http" : "https"
-					baseUrl = `${protocol}:${req?.headers?.host}`
-				}
-
 				// Step 2: OTP verification
 				if (credentials?.otp_challenge_id && credentials?.otp_code) {
-					const res = await fetch(`${baseUrl}/api/verify_otp`, {
+					const url = endpoints().auth["verify-otp"]
+					const res = await fetch(url, {
 						method: "POST",
 						body: JSON.stringify({
 							otp_challenge_id: credentials.otp_challenge_id,
 							code: credentials.otp_code,
 						}),
-						headers: { "Content-Type": "application/json" },
+						headers: {
+							"Content-Type": "application/json",
+							...backendSecurityHeaders(req.headers, url, "POST"),
+						},
 					})
 
 					const data = await res.json()
@@ -72,13 +71,22 @@ export const authOptions: NextAuthOptions = {
 				}
 
 				// Step 1: username/password login
-				const res = await fetch(`${baseUrl}/api/login`, {
+				const url = endpoints().auth.login
+				const res = await fetch(url, {
 					method: "POST",
 					body: JSON.stringify({
 						username: credentials?.username,
 						password: credentials?.password,
 					}),
-					headers: { "Content-Type": "application/json" },
+					headers: {
+						"Content-Type": "application/json",
+						...backendSecurityHeaders(
+							req.headers,
+							url,
+							"POST",
+							credentials?.recaptcha_token
+						),
+					},
 				})
 
 				const data = await res.json()
